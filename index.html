@@ -505,9 +505,11 @@
     }
 
     // ── SUBSCRIBE HANDLER ──
-    function handleSubscribe() {
+    async function handleSubscribe() {
       const email = document.getElementById('emailInput').value.trim();
       const name = document.getElementById('nameInput').value.trim();
+      const btn = document.querySelector('.subscribe-section .btn-primary');
+      const successMsg = document.getElementById('successMsg');
 
       if (!email || !email.includes('@')) {
         document.getElementById('emailInput').style.borderColor = '#e05a5a';
@@ -515,15 +517,33 @@
         return;
       }
 
-      const topicNames = [...selected].map(id => TOPICS.find(t => t.id === id)?.name).filter(Boolean);
-      console.log('Subscriber:', { name, email, topics: topicNames });
+      btn.textContent = 'Subscribing...';
+      btn.disabled = true;
 
-      // Show success
-      document.getElementById('successMsg').style.display = 'block';
-      document.getElementById('emailInput').value = '';
-      document.getElementById('nameInput').value = '';
-
-      // TODO: wire up to your backend / Resend contact list
+      try {
+        const res = await fetch('https://luminary-api.vercel.app/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, topics: [...selected] })
+        });
+        const data = await res.json();
+        successMsg.textContent = `✓ ${data.message}`;
+        successMsg.style.background = '#f0f7f0';
+        successMsg.style.borderColor = '#c3e0c3';
+        successMsg.style.color = '#2d6b2d';
+        successMsg.style.display = 'block';
+        document.getElementById('emailInput').value = '';
+        document.getElementById('nameInput').value = '';
+      } catch (err) {
+        successMsg.textContent = '✗ Something went wrong. Please try again.';
+        successMsg.style.background = '#fff0f0';
+        successMsg.style.borderColor = '#e0c3c3';
+        successMsg.style.color = '#8b2a2a';
+        successMsg.style.display = 'block';
+      } finally {
+        btn.textContent = 'Subscribe';
+        btn.disabled = false;
+      }
     }
 
     // ── INIT ──
